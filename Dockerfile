@@ -6,7 +6,7 @@
 # docker build -t quickpiperaudiobook .
 # docker run quickpiperaudiobook /app/examples/lorem_ipsum.txt
 
-FROM golang:1.22 AS build
+FROM golang:1.27 AS build
 
 WORKDIR /app
 

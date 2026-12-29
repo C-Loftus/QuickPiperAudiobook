@@ -157,7 +157,7 @@ func processChapters(piper piper.PiperClient, config AudiobookArgs) (string, err
 	if err != nil {
 		return "", err
 	}
-	defer os.RemoveAll(tempDir)
+	defer func() { _ = os.RemoveAll(tempDir) }()
 
 	for i, section := range sections {
 		i, section := i, section

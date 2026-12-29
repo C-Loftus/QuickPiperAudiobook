@@ -32,13 +32,13 @@ func ConcatMp3s(sectionsInOrder []Mp3Section, outputName string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create temp concat file: %v", err)
 	}
-	defer os.Remove(concatFile.Name())
+	defer func() { _ = os.Remove(concatFile.Name()) }()
 
 	metadataFile, err := os.CreateTemp("", "metadata-*.txt")
 	if err != nil {
 		return fmt.Errorf("failed to create temp metadata file: %v", err)
 	}
-	defer os.Remove(metadataFile.Name())
+	defer func() { _ = os.Remove(metadataFile.Name()) }()
 
 	for i, section := range sectionsInOrder {
 		absPath, err := filepath.Abs(section.Mp3File)
@@ -46,7 +46,7 @@ func ConcatMp3s(sectionsInOrder []Mp3Section, outputName string) error {
 			return fmt.Errorf("failed to get absolute path of %v: %v", section, err)
 		}
 
-		_, err = concatFile.WriteString(fmt.Sprintf("file '%s'\n", absPath))
+		_, err = fmt.Fprintf(concatFile, "file '%s'\n", absPath)
 		if err != nil {
 			return fmt.Errorf("failed to write to concat file: %v", err)
 		}
@@ -118,6 +118,5 @@ func generateMetadataFile(metadataFile *os.File, sectionsInOrder []Mp3Section) e
 
 		startTime = endTime
 	}
-	metadataFile.Close()
-	return nil
+	return metadataFile.Close()
 }

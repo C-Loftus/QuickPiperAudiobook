@@ -32,7 +32,7 @@ func installBinary(installationPath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to download piper: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("failed to download piper: %s", resp.Status)
@@ -42,8 +42,8 @@ func installBinary(installationPath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create piper tarball file: %v", err)
 	}
-	defer file.Close()
-	defer os.Remove(file.Name())
+	defer func() { _ = file.Close() }()
+	defer func() { _ = os.Remove(file.Name()) }()
 
 	log.Info("Extracting piper...")
 	if err := lib.Untar(resp.Body, installationPath); err != nil {

@@ -25,7 +25,7 @@ func TestPiperToMp3(t *testing.T) {
 
 	file, err := os.CreateTemp("", "ffmpeg_piper_integrated_test_*.mp3")
 	require.NoError(t, err)
-	defer os.Remove(file.Name())
+	defer func() { _ = os.Remove(file.Name()) }()
 
 	err = OutputToMp3(streamData.Stdout, file.Name())
 	require.NoError(t, err)

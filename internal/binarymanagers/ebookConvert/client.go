@@ -32,7 +32,7 @@ func ConvertToText(input io.Reader, fileExt string) (io.Reader, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to create temporary file: %v", err)
 	}
-	defer tmpInputFile.Close()
+	defer func() { _ = tmpInputFile.Close() }()
 	tmpOutputFile, err := os.CreateTemp("", "ebook-convert-tmp-output-*.txt")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create temporary file: %v", err)

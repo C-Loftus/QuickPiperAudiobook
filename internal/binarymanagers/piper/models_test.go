@@ -31,7 +31,8 @@ func TestExpandModelPath(t *testing.T) {
 	})
 
 	t.Run("missing onnx file", func(t *testing.T) {
-		os.Remove(modelJSONPath) // remove the JSON file
+		err := os.Remove(modelJSONPath) // remove the JSON file
+		require.NoError(t, err)
 		result, err := expandModelPath(modelName, tempDir)
 		if err == nil || result != "" {
 			t.Errorf("Expected error for missing JSON file, got: %v, result: %s", err, result)

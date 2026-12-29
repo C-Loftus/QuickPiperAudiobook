@@ -47,7 +47,7 @@ func Open(fn string) (*Book, error) {
 	}
 
 	if err != nil {
-		zipReader.Close()
+		_ = zipReader.Close()
 		return nil, err
 	}
 
@@ -70,7 +70,7 @@ func (p *Book) Files() []string {
 
 // Close close file reader
 func (p *Book) Close() {
-	p.zipReader.Close()
+	_ = p.zipReader.Close()
 }
 
 func (p *Book) relativeFilename(n string) string {
@@ -82,7 +82,7 @@ func (p *Book) readXML(n string, v interface{}) error {
 	if err != nil {
 		return nil
 	}
-	defer fd.Close()
+	defer func() { _ = fd.Close() }()
 	dec := xml.NewDecoder(fd)
 	return dec.Decode(v)
 }
@@ -92,7 +92,7 @@ func (p *Book) readBytes(n string) ([]byte, error) {
 	if err != nil {
 		return nil, nil
 	}
-	defer fd.Close()
+	defer func() { _ = fd.Close() }()
 
 	return io.ReadAll(fd)
 }
