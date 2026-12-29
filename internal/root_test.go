@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/C-Loftus/QuickPiperAudiobook/internal/binarymanagers"
+	"github.com/C-Loftus/QuickPiperAudiobook/internal/binarymanagers/ffmpeg"
+	"github.com/C-Loftus/QuickPiperAudiobook/internal/binarymanagers/piper"
 
 	"github.com/stretchr/testify/require"
 )
@@ -259,5 +261,94 @@ func TestQuickPiperAudiobookWithUTF8(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, strings.HasSuffix(outputFilename, ".wav"))
 
+	})
+}
+
+func TestSplitChaptersConfig(t *testing.T) {
+	config := AudiobookArgs{
+		FileName: "my book.epub", Model: "voice", OutputDirectory: t.TempDir(),
+		SplitChapters: true,
+	}
+	require.NoError(t, sanityCheckConfig(&config))
+	require.True(t, config.Chapters)
+	require.True(t, config.SplitChapters)
+
+	// A config file can enable chapter output for a mix of input formats.
+	config.FileName = "notes.txt"
+	require.NoError(t, sanityCheckConfig(&config))
+	require.False(t, config.Chapters)
+	require.False(t, config.SplitChapters)
+}
+
+func TestSplitChaptersExistingDestination(t *testing.T) {
+	output := t.TempDir()
+	dest := filepath.Join(output, "titlepage_and_2_chapters.chapters")
+	require.NoError(t, os.Mkdir(dest, 0700))
+	// The collision should be reported before invoking ebook-convert or Piper.
+	_, err := processChapters(piper.PiperClient{}, AudiobookArgs{
+		FileName:        filepath.Join("testdata", "titlepage_and_2_chapters.epub"),
+		OutputDirectory: output,
+		SplitChapters:   true,
+	})
+	require.ErrorContains(t, err, "chapter output already exists")
+	require.DirExists(t, dest)
+}
+
+func TestPublishChapterFiles(t *testing.T) {
+	dir := t.TempDir()
+	staging := filepath.Join(dir, "staging")
+	require.NoError(t, os.Mkdir(staging, 0700))
+	destination := filepath.Join(dir, "my book.chapters")
+	// Sections finish out of order. The title page and an image-only page were skipped.
+	first := filepath.Join(staging, "z.mp3")
+	second := filepath.Join(staging, "a.mp3")
+	require.NoError(t, os.WriteFile(second, []byte("second"), 0600))
+	require.NoError(t, os.WriteFile(first, []byte("first"), 0600))
+	sections := []ffmpeg.Mp3Section{
+		{}, {Mp3File: first, Title: "../bad/path"}, {}, {Mp3File: second},
+	}
+
+	require.NoError(t, publishChapterFiles(staging, destination, sections))
+	files, err := os.ReadDir(destination)
+	require.NoError(t, err)
+	require.Len(t, files, 2)
+	for i, name := range []string{"0001.mp3", "0002.mp3"} {
+		require.Equal(t, name, files[i].Name())
+		data, err := os.ReadFile(filepath.Join(destination, name))
+		require.NoError(t, err)
+		require.Equal(t, []string{"first", "second"}[i], string(data))
+	}
+}
+
+func TestPublishChapterFilesFailure(t *testing.T) {
+	dir := t.TempDir()
+	destination := filepath.Join(dir, "book.chapters")
+	t.Run("no audio", func(t *testing.T) {
+		err := publishChapterFiles(t.TempDir(), destination, []ffmpeg.Mp3Section{{}})
+		require.Error(t, err)
+		require.NoDirExists(t, destination)
+	})
+	t.Run("failed move leaves no partial book", func(t *testing.T) {
+		staging := t.TempDir()
+		source := filepath.Join(staging, "source.mp3")
+		require.NoError(t, os.WriteFile(source, []byte("first"), 0600))
+		err := publishChapterFiles(staging, destination, []ffmpeg.Mp3Section{
+			{Mp3File: source}, {Mp3File: filepath.Join(staging, "missing.mp3")},
+		})
+		require.Error(t, err)
+		require.NoDirExists(t, destination)
+	})
+	t.Run("never overwrites existing tracks", func(t *testing.T) {
+		require.NoError(t, os.Mkdir(destination, 0700))
+		track := filepath.Join(destination, "0001.mp3")
+		require.NoError(t, os.WriteFile(track, []byte("previous"), 0600))
+		staging := t.TempDir()
+		source := filepath.Join(staging, "source.mp3")
+		require.NoError(t, os.WriteFile(source, []byte("new"), 0600))
+		err := publishChapterFiles(staging, destination, []ffmpeg.Mp3Section{{Mp3File: source}})
+		require.Error(t, err)
+		data, err := os.ReadFile(track)
+		require.NoError(t, err)
+		require.Equal(t, "previous", string(data))
 	})
 }

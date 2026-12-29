@@ -33,8 +33,13 @@ Listen to sample output [ here ](./examples/)
 
 * Pass in either a local file or a remote URL with the proper extension
    * i.e. `./QuickPiperAudiobook test.txt`
-* Specify the `--chapters` flag to generate mp3 chapters for epub files
+* Specify `--chapters` to generate a single MP3 with chapter markers for EPUB files
    * i.e. `./QuickPiperAudiobook --chapters test.epub`
+* Use `./QuickPiperAudiobook --split-chapters test.epub` to write separate MP3s with ffmpeg.
+   * The program writes `test.chapters/0001.mp3`, `0002.mp3`, etc. under the output directory.
+     Numbers follow the EPUB reading order and skip sections without text.
+   * This option takes precedence over `--chapters`. No combined file is created.
+     If `test.chapters` already exists, choose another output directory with `--output`.
 * For a full list of options use the `--help` flag
    * i.e. `./QuickPiperAudiobook --help`
 
@@ -66,6 +71,8 @@ model: "en_US-hfc_female-medium.onnx"
 mp3: false
 # generate chapter metadata when outputting mp3s (requires an epub input and ffmpeg in your PATH)
 chapters: false
+# save each nonempty EPUB section as a separate MP3 instead (requires ffmpeg)
+split-chapters: false
 ```
 
 ## Notes

@@ -31,6 +31,7 @@ func runAudiobookConversion(cmd *cobra.Command, args []string) error {
 	speakUTF8 := config.GetBool("speak-utf-8")
 	outputMp3 := config.GetBool("mp3")
 	chapters := config.GetBool("chapters")
+	splitChapters := config.GetBool("split-chapters")
 	threads := config.GetInt("threads")
 	verbose := config.GetBool("verbose")
 
@@ -47,6 +48,7 @@ func runAudiobookConversion(cmd *cobra.Command, args []string) error {
 		SpeakUTF8:       speakUTF8,
 		OutputAsMp3:     outputMp3,
 		Chapters:        chapters,
+		SplitChapters:   splitChapters,
 		Threads:         threads,
 	}
 
@@ -64,7 +66,8 @@ func init() {
 	rootCmd.PersistentFlags().String("model", "en_US-hfc_male-medium.onnx", "Speech synthesis model to use")
 	rootCmd.PersistentFlags().String("output", ".", "Output directory for the audiobook")
 	rootCmd.PersistentFlags().Bool("mp3", false, "Export audiobook as MP3 (requires ffmpeg)")
-	rootCmd.PersistentFlags().Bool("chapters", false, "Split audiobook into chapters (requires ffmpeg & epub input)")
+	rootCmd.PersistentFlags().Bool("chapters", false, "Add chapter markers to a single MP3 (requires ffmpeg & epub input)")
+	rootCmd.PersistentFlags().Bool("split-chapters", false, "Write one MP3 per EPUB section instead of a single audiobook (requires ffmpeg)")
 	rootCmd.PersistentFlags().Int("threads", 4, "Number of threads for chapter splitting (if applicable)")
 	rootCmd.PersistentFlags().Bool("verbose", false, "Enable verbose logging for debugging")
 
