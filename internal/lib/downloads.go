@@ -35,14 +35,14 @@ func DownloadFile(url, outputName, outputDir string) (*os.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("error creating file %s: %v", outputPath, err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	// Make a GET request to the URL
 	resp, err := http.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("error making GET request to %s: %v", url, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("error: status code %d from %s with body %s", resp.StatusCode, url, resp.Body)

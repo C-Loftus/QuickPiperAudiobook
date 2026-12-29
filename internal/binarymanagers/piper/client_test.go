@@ -38,7 +38,7 @@ func TestPiperClient(t *testing.T) {
 		require.NoError(t, err)
 		_, outputFilename, err := client.Run("test_file_name.txt", strings.NewReader("This is some test data for piper integration tests."), ".", false)
 		require.NoError(t, err)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.FileExists(t, outputFilename)
 	})
 

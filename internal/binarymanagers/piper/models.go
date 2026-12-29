@@ -50,7 +50,7 @@ func findOrDownloadModel(modelName, defaultModelDir string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("error downloading model '%s': %v", modelName, err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	return file.Name(), nil
 }
 

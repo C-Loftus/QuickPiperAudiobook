@@ -16,7 +16,7 @@ import (
 func TestDownloadFile(t *testing.T) {
 	// Start a local HTTP server
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintln(w, "Test file content")
+		_, _ = fmt.Fprintln(w, "Test file content")
 	}))
 	defer server.Close()
 
@@ -27,8 +27,8 @@ func TestDownloadFile(t *testing.T) {
 	// Call the function with the local server URL
 	file, err := DownloadFile(url, outputName, dir)
 	require.NoError(t, err)
-	defer file.Close()
-	defer os.Remove(file.Name())
+	defer func() { _ = file.Close() }()
+	defer func() { _ = os.Remove(file.Name()) }()
 
 	// Ensure file exists
 	require.FileExists(t, file.Name())

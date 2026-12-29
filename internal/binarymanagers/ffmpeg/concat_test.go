@@ -21,7 +21,7 @@ func TestConcatWithTitles(t *testing.T) {
 
 	const outputFile = "test_ffmpeg_concat.mp3"
 	err := ConcatMp3s(files, outputFile)
-	defer os.Remove(outputFile)
+	defer func() { _ = os.Remove(outputFile) }()
 	require.NoError(t, err, fmt.Errorf("mp3 output failed to concat with error: %v", err))
 	require.FileExists(t, outputFile)
 	validateMp3 := exec.Command("ffmpeg", "-v", "error", "-i", outputFile, "-f", "null", "-")
@@ -55,7 +55,7 @@ func TestConcatWithoutTitles(t *testing.T) {
 
 	const outputFile = "test_ffmpeg_concat.mp3"
 	err := ConcatMp3s(files, outputFile)
-	defer os.Remove(outputFile)
+	defer func() { _ = os.Remove(outputFile) }()
 	require.NoError(t, err, fmt.Errorf("mp3 output failed to concat with error: %v", err))
 	require.FileExists(t, outputFile)
 	validateMp3 := exec.Command("ffmpeg", "-v", "error", "-i", outputFile, "-f", "null", "-")
@@ -85,6 +85,6 @@ func TestConcatNonExistFileFails(t *testing.T) {
 	files := []Mp3Section{{Mp3File: "DUMMY.mp3", Title: "DUMMY"}, {Mp3File: "DUMMY.mp3", Title: "DUMMY2"}}
 	const outputFile = "test_ffmpeg_concat.mp3"
 	err := ConcatMp3s(files, outputFile)
-	defer os.Remove(outputFile)
+	defer func() { _ = os.Remove(outputFile) }()
 	require.Error(t, err)
 }

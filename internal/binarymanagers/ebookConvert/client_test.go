@@ -17,7 +17,7 @@ func TestConvertToText(t *testing.T) {
 	epubPath := filepath.Join("testdata", "test.epub")
 	inputFile, err := os.Open(epubPath)
 	require.NoError(t, err, "failed to open test EPUB file")
-	defer inputFile.Close()
+	defer func() { _ = inputFile.Close() }()
 
 	// Call the ConvertToText function
 	outputReader, err := ConvertToText(inputFile, ".epub")
@@ -42,7 +42,7 @@ func TestConvertEmpty(t *testing.T) {
 	epubPath := filepath.Join("testdata", "empty.epub")
 	inputFile, err := os.Open(epubPath)
 	require.NoError(t, err, "failed to open test EPUB file")
-	defer inputFile.Close()
+	defer func() { _ = inputFile.Close() }()
 
 	_, err = ConvertToText(inputFile, ".epub")
 	require.Error(t, err, "ConvertToText should return an error when input is nil")

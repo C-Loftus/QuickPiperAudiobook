@@ -22,8 +22,8 @@ func TestQuickPiperAudiobookWithWav(t *testing.T) {
 
 		file, err := os.CreateTemp("", "*-test.txt")
 		require.NoError(t, err)
-		defer file.Close()
-		defer os.Remove(file.Name())
+		defer func() { _ = file.Close() }()
+		defer func() { _ = os.Remove(file.Name()) }()
 		_, err = file.WriteString("This is some test data that will be converted to speech.")
 		require.NoError(t, err)
 
@@ -69,8 +69,8 @@ func TestQuickPiperAudiobookWithWav(t *testing.T) {
 
 		file, err := os.CreateTemp("", "*-test.txt")
 		require.NoError(t, err)
-		defer file.Close()
-		defer os.Remove(file.Name())
+		defer func() { _ = file.Close() }()
+		defer func() { _ = os.Remove(file.Name()) }()
 
 		const nonexistentDir = "nonexistentDir/foo/bar"
 		conf := AudiobookArgs{
@@ -111,7 +111,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 
 		file, err := os.CreateTemp("", "*-test.txt")
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		_, err = file.WriteString("This is some test data that will be converted to speech.")
 		require.NoError(t, err)
 
@@ -125,7 +125,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
@@ -136,7 +136,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 
 		file, err := os.Open(filepath.Join("testdata", "titlepage_and_1_chapter.epub"))
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		conf := AudiobookArgs{
 			FileName:        file.Name(),
@@ -148,7 +148,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
@@ -159,7 +159,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 
 		file, err := os.Open(filepath.Join("testdata", "titlepage_and_2_chapters.epub"))
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		conf := AudiobookArgs{
 			FileName:        file.Name(),
@@ -171,7 +171,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
@@ -182,7 +182,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 
 		file, err := os.Open(filepath.Join("testdata", "titlepage_and_2_chapters.epub"))
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		conf := AudiobookArgs{
 			FileName:        file.Name(),
@@ -195,7 +195,7 @@ func TestQuickPiperAudiobookWithMp3(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
@@ -210,7 +210,7 @@ func TestQuickPiperAudiobookWithUTF8(t *testing.T) {
 
 		file, err := os.Open(filepath.Join("testdata", "chinese.epub"))
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		conf := AudiobookArgs{
 			FileName:        file.Name(),
@@ -223,7 +223,7 @@ func TestQuickPiperAudiobookWithUTF8(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
@@ -242,7 +242,7 @@ func TestQuickPiperAudiobookWithUTF8(t *testing.T) {
 
 		file, err := os.Open(filepath.Join("testdata", "chinese.md"))
 		require.NoError(t, err)
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		conf := AudiobookArgs{
 			FileName:        file.Name(),
@@ -255,7 +255,7 @@ func TestQuickPiperAudiobookWithUTF8(t *testing.T) {
 		}
 
 		outputFilename, err := QuickPiperAudiobook(conf)
-		defer os.Remove(outputFilename)
+		defer func() { _ = os.Remove(outputFilename) }()
 		require.NoError(t, err)
 		_, err = os.Stat(outputFilename)
 		require.NoError(t, err)
