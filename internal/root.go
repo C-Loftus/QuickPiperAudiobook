@@ -47,6 +47,8 @@ type AudiobookArgs struct {
 	OutputAsMp3 bool
 	// whether to output the audiobook as an mp3 file with chapters
 	Chapters bool
+	// save individual MP3s instead of concatenating the chapters
+	SplitChapters bool
 	// the number of threads to use when doing concurrent conversions
 	Threads int
 }
@@ -69,11 +71,15 @@ func sanityCheckConfig(config *AudiobookArgs) error {
 		return fmt.Errorf("the output directory %s does not exist", config.OutputDirectory)
 	}
 
+	if config.SplitChapters {
+		config.Chapters = true
+	}
 	if config.Chapters && filepath.Ext(config.FileName) != ".epub" {
 		// This is a warning and not an error since we want someone to be able to set chapters = true in the config
 		// to use chapters by default for any arbitrary text content and just fall back if it isnt supported
 		log.Warnf("Currently only epub files can be split into chapters. Ignoring chapter splitting for %s", config.FileName)
 		config.Chapters = false
+		config.SplitChapters = false
 	}
 
 	if config.Threads > runtime.NumCPU() {
@@ -83,8 +89,35 @@ func sanityCheckConfig(config *AudiobookArgs) error {
 	return nil
 }
 
-// Run the conversion process with chaptered output
-// returns the name of the audiobook
+// Publish only the completed MP3s in spine order, skipping sections without text.
+// Staging inside the output filesystem lets us move the finished directory in one
+// rename. The caller removes the staging area on both success and failure.
+func publishChapterFiles(staging, destination string, sections []ffmpeg.Mp3Section) error {
+	tracks := filepath.Join(staging, "tracks")
+	if err := os.Mkdir(tracks, 0755); err != nil {
+		return err
+	}
+	number := 0
+	for _, section := range sections {
+		if section.Mp3File == "" {
+			continue
+		}
+		number++
+		name := filepath.Join(tracks, fmt.Sprintf("%04d.mp3", number))
+		if err := os.Rename(section.Mp3File, name); err != nil {
+			return fmt.Errorf("prepare chapter %d: %w", number, err)
+		}
+	}
+	if number == 0 {
+		return fmt.Errorf("no chapters with audio to export")
+	}
+	if err := os.Rename(tracks, destination); err != nil {
+		return fmt.Errorf("publish chapters: %w", err)
+	}
+	return nil
+}
+
+// Run the conversion process with chaptered output and return the file or directory.
 func processChapters(piper piper.PiperClient, config AudiobookArgs) (string, error) {
 	splitter, err := epub.NewEpubSplitter(config.FileName)
 	if err != nil {
@@ -108,7 +141,19 @@ func processChapters(piper piper.PiperClient, config AudiobookArgs) (string, err
 	var mu sync.Mutex
 	mp3InOrder := make([]ffmpeg.Mp3Section, len(sections))
 
-	tempDir, err := os.MkdirTemp("", "piper-ffmpeg-dir-*")
+	book := strings.TrimSuffix(filepath.Base(config.FileName), filepath.Ext(config.FileName))
+	var tempParent, chapterDir string
+	if config.SplitChapters {
+		tempParent = config.OutputDirectory
+		chapterDir = filepath.Join(config.OutputDirectory, book+".chapters")
+		if _, err := os.Lstat(chapterDir); err == nil {
+			return "", fmt.Errorf("chapter output already exists: %s", chapterDir)
+		} else if !os.IsNotExist(err) {
+			return "", err
+		}
+	}
+
+	tempDir, err := os.MkdirTemp(tempParent, "piper-ffmpeg-dir-*")
 	if err != nil {
 		return "", err
 	}
@@ -186,6 +231,13 @@ func processChapters(piper piper.PiperClient, config AudiobookArgs) (string, err
 		return "", err
 	}
 
+	if config.SplitChapters {
+		if err := publishChapterFiles(tempDir, chapterDir, mp3InOrder); err != nil {
+			return "", err
+		}
+		return chapterDir, nil
+	}
+
 	var filteredMp3s []ffmpeg.Mp3Section
 	for _, section := range mp3InOrder {
 		if section.Title != "" {
@@ -193,10 +245,7 @@ func processChapters(piper piper.PiperClient, config AudiobookArgs) (string, err
 		}
 	}
 
-	outputName := filepath.Join(
-		config.OutputDirectory,
-		strings.TrimSuffix(filepath.Base(config.FileName), filepath.Ext(config.FileName))+".mp3",
-	)
+	outputName := filepath.Join(config.OutputDirectory, book+".mp3")
 	log.Debugf("Concatenating %d MP3s", len(filteredMp3s))
 	err = ffmpeg.ConcatMp3s(filteredMp3s, outputName)
 	if err != nil {
@@ -250,7 +299,7 @@ func processWithoutChapters(piper piper.PiperClient, config AudiobookArgs) (stri
 
 }
 
-// Run the core audiobook creation process. Does not include any CLI parsing. Returns the filepath of the created audiobook.
+// QuickPiperAudiobook returns the audiobook path or the directory of split MP3s.
 func QuickPiperAudiobook(config AudiobookArgs) (string, error) {
 
 	start := time.Now()
@@ -286,16 +335,13 @@ func QuickPiperAudiobook(config AudiobookArgs) (string, error) {
 	s.Start()
 	if config.Chapters {
 		outputName, err = processChapters(*piper, config)
-		if err != nil {
-			return "", err
-		}
 	} else {
 		outputName, err = processWithoutChapters(*piper, config)
-		if err != nil {
-			return "", err
-		}
 	}
 	s.Stop()
+	if err != nil {
+		return "", err
+	}
 
 	log.Infof("Audiobook created at: %s", outputName)
 
